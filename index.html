@@ -82,6 +82,17 @@ h1.title{font-size:clamp(1.9rem,5vw,3.1rem);font-weight:700;max-width:21ch}
   color:var(--teal);margin:1rem 0 .7rem;letter-spacing:-.01em;
 }
 .thesis{color:var(--fg-soft);max-width:64ch;margin:0 0 1.4rem;font-size:1.04rem;line-height:1.55}
+.authors{margin:0 0 1.7rem}
+.author-list{display:flex;flex-wrap:wrap;gap:.35rem 1.05rem;margin-bottom:.85rem;font-size:15.5px;color:var(--fg-soft)}
+.author-list .au{white-space:nowrap}
+.author-list b{color:var(--fg);font-weight:600}
+.author-list sup{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--teal);letter-spacing:.02em;margin-left:.15rem;vertical-align:.45em}
+.affil{list-style:none;counter-reset:a;padding:0;margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.affil li{counter-increment:a;position:relative;padding-left:1.5rem;margin:.2rem 0}
+.affil li::before{
+  content:counter(a);position:absolute;left:0;top:0;
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--teal);
+}
 .meta{color:var(--muted);font-size:15px;margin-bottom:1.6rem}
 .meta b{color:var(--fg);font-weight:600}
 .cta{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:2.2rem}
@@ -211,7 +222,27 @@ footer{padding:2.6rem 0 3.4rem;color:var(--muted);font-size:14px;border-top:1px 
       so a frozen policy adapts to an unseen visual domain in one forward pass — no target-domain
       demonstrations, no labels, no test-time gradients.
     </p>
-    <p class="meta"><b>Haoyu Zhang</b> · Beijing Institute for General Artificial Intelligence (BIGAI)</p>
+    <div class="authors">
+      <div class="author-list">
+        <span class="au"><b>Haoyu Zhang</b><sup>1,2,3</sup></span>
+        <span class="au"><b>Zhi Gao</b><sup>1,2,3</sup></span>
+        <span class="au">Yiyang Chen<sup>2,4</sup></span>
+        <span class="au">Yuwei Wu<sup>1,3</sup></span>
+        <span class="au">Mingyang Gao<sup>1,3</sup></span>
+        <span class="au">Jin Chen<sup>5</sup></span>
+        <span class="au">Yunde Jia<sup>3</sup></span>
+        <span class="au">Lifeng Fan<sup>2</sup></span>
+        <span class="au">Guoxi Zhang<sup>2</sup></span>
+        <span class="au">Xilin Wang<sup>2</sup></span>
+      </div>
+      <ol class="affil">
+        <li>School of Computer Science &amp; Technology, Beijing Institute of Technology, Beijing, China</li>
+        <li>State Key Laboratory of General Artificial Intelligence, BIGAI, Beijing, China</li>
+        <li>Guangdong Laboratory of Machine Perception and Intelligent Computing, Shenzhen MSU&ndash;BIT University, Shenzhen, China</li>
+        <li>School of Computer Science and Technology, University of Science and Technology of China</li>
+        <li>AInnovation Co. Ltd.</li>
+      </ol>
+    </div>
     <div class="cta">
       <span class="btn disabled" title="Added once the preprint is public">Paper <span class="tag">coming soon</span></span>
       <span class="btn disabled" title="Code release planned">Code <span class="tag">planned</span></span>
@@ -439,7 +470,9 @@ footer{padding:2.6rem 0 3.4rem;color:var(--muted);font-size:14px;border-top:1px 
     <pre id="bib"><code>@inproceedings{zhang2026comet,
   title     = {Learning to Generalize across Visual Domains for
                Vision-Language-Action Models},
-  author    = {Zhang, Haoyu},
+  author    = {Zhang, Haoyu and Gao, Zhi and Chen, Yiyang and Wu, Yuwei and
+               Gao, Mingyang and Chen, Jin and Jia, Yunde and Fan, Lifeng and
+               Zhang, Guoxi and Wang, Xilin},
   booktitle = {Conference on Computer Vision and Pattern Recognition (CVPR)},
   year      = {2027}
 }</code></pre>
