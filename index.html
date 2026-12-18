@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>COMET · Learning to Generalize across Visual Domains for VLA Models</title>
+<meta name="description" content="COMET: a condition-aware hypernetwork that adapts a frozen vision-language-action policy to an unseen visual domain in a single forward pass, and Ladder, a severity-graded benchmark that separates in-domain robustness from out-of-domain generalization.">
+<meta name="claude:search" content="Project page for COMET, a condition-aware hypernetwork that generates LoRA adapters for a frozen vision-language-action policy in one forward pass, and the Ladder severity-graded benchmark on LIBERO and RoboTwin 2.0 with in-domain, out-of-domain and compound conditions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* ------------------------------------------------------------------
+   Design plan
+   Visual world: the demo deck (COMET_V13_editable.pptx) — a deep navy
+   ground, teal for COMET, blue for in-domain, amber for out-of-domain,
+   pastel series colours in the charts. Paper figures keep their white
+   ground and sit on it as plates, so they read as figures from the
+   paper rather than as part of the page.
+   Type : Archivo for headings, Inter for prose, IBM Plex Mono for the
+   tracked uppercase labels and every number.
+   Layout: one wide column (1080px); a sticky header carries the
+   anchors; sections are numbered 01–07 like the deck.
+   Colour tokens (dark is the only world: the deck is dark and the
+   paper artwork is light, so a light variant would invert the figure
+   plates for no gain).
+   ------------------------------------------------------------------ */
+:root{
+  --bg:#0D1826; --bg-2:#101E2F; --surface:#152437; --surface-2:#1A2C42;
+  --fg:#EDF4F5; --fg-soft:#C3D3DD; --muted:#8CA3B4; --rule:#23374E;
+  --teal:#58DFC0; --blue:#90B2FF; --amber:#FFBF70; --violet:#D5B4FF;
+  --sand:#E5C28E; --rose:#F0A2A5;
+  --plate:#FFFFFF;
+  --radius:10px;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:var(--bg); color:var(--fg);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:17px; line-height:1.62; -webkit-font-smoothing:antialiased;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--bg)}
+img,video{max-width:100%;height:auto;display:block}
+a{color:var(--teal)}
+h1,h2,h3{font-family:"Archivo",system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.14;text-wrap:balance;margin:0}
+p{margin:0 0 1em}
+ul{margin:0 0 1em;padding-left:1.15em}
+li{margin:.3em 0}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.wrap{max-width:1080px;margin:0 auto}
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--teal);margin-bottom:.9rem;
+}
+.eyebrow .dim{color:var(--muted)}
+
+/* ---------------- header ---------------- */
+header.site{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
+  background:color-mix(in srgb,var(--bg) 90%,transparent);
+  backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--rule);
+}
+.bar{display:flex;align-items:center;gap:1rem;height:54px}
+.brand{display:flex;align-items:center;gap:.55rem;font-family:"Archivo",sans-serif;font-weight:700;font-size:16px;text-decoration:none;color:var(--fg)}
+.brand .dot{width:9px;height:9px;border-radius:2px;background:var(--teal);display:inline-block}
+.brand small{font-family:"IBM Plex Mono",monospace;font-weight:400;font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+nav.links{margin-left:auto;display:flex;gap:1.2rem;align-items:center}
+nav.links a{color:var(--fg-soft);text-decoration:none;font-size:14.5px}
+nav.links a:hover{color:var(--teal)}
+@media (max-width:820px){nav.links a{display:none}}
+
+/* ---------------- hero ---------------- */
+header.hero{padding:3rem 0 1.2rem}
+h1.title{font-size:clamp(1.9rem,5vw,3.1rem);font-weight:700;max-width:21ch}
+.subtitle{
+  font-family:"Archivo",sans-serif;font-size:clamp(1.02rem,2vw,1.28rem);
+  color:var(--teal);margin:1rem 0 .7rem;letter-spacing:-.01em;
+}
+.thesis{color:var(--fg-soft);max-width:64ch;margin:0 0 1.4rem;font-size:1.04rem;line-height:1.55}
+.meta{color:var(--muted);font-size:15px;margin-bottom:1.6rem}
+.meta b{color:var(--fg);font-weight:600}
+.cta{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:2.2rem}
+.btn{
+  display:inline-flex;align-items:center;gap:.45rem;padding:.6rem 1rem;border-radius:8px;
+  font-size:14.5px;font-weight:500;text-decoration:none;border:1px solid var(--rule);
+  background:var(--surface);color:var(--fg);
+}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#08251F}
+.btn.disabled{opacity:.6;cursor:default}
+.btn .tag{font-family:"IBM Plex Mono",monospace;font-size:11px;opacity:.8}
+
+/* three-column summary, like the demo deck's opening slide */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden;margin-bottom:1.6rem}
+.card{background:var(--surface);padding:1.15rem 1.25rem 1.3rem}
+.card .lab{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;margin-bottom:.5rem}
+.card p{margin:0;color:var(--fg-soft);font-size:15.5px;line-height:1.45}
+.card.motivation .lab{color:var(--blue)}
+.card.comet .lab{color:var(--teal)}
+.card.card-ladder .lab{color:var(--amber)}
+
+/* condition strip */
+.condstrip{border:1px solid var(--rule);border-radius:var(--radius);background:var(--bg-2);padding:1rem 1.15rem;margin-bottom:2rem}
+.condstrip .lab{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--teal);margin-bottom:.75rem}
+.conds{display:flex;flex-wrap:wrap;gap:.5rem}
+.cond{font-family:"IBM Plex Mono",monospace;font-size:12.5px;padding:.34rem .7rem;border-radius:6px;background:var(--surface-2);color:var(--fg);border:1px solid var(--rule)}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden;margin-bottom:2.2rem}
+.stat{background:var(--surface);padding:1rem 1.15rem}
+.stat .v{font-family:"Archivo",sans-serif;font-weight:700;font-size:clamp(1.5rem,3.4vw,2rem);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .k{font-size:13.5px;color:var(--muted);margin-top:.2rem}
+.stat.id .v{color:var(--blue)} .stat.ood .v{color:var(--amber)} .stat.ours .v{color:var(--teal)}
+
+/* figures */
+.plate{background:var(--plate);border-radius:var(--radius);overflow:hidden;border:1px solid var(--rule)}
+.plate img{width:100%}
+.plate .cap{background:var(--bg-2);color:var(--muted);font-size:13px;padding:.7rem .95rem;border-top:1px solid var(--rule)}
+
+/* ---------------- sections ---------------- */
+section{padding:2.6rem 0;border-top:1px solid var(--rule)}
+section:first-of-type{border-top:0}
+.sec-head{margin-bottom:.7rem}
+h2{font-size:clamp(1.4rem,3vw,2rem);font-weight:700}
+.sec-head .eyebrow{margin-bottom:.55rem}
+.sec-sub{color:var(--muted);font-size:15.5px;max-width:74ch;margin:0 0 1.7rem}
+.two{display:grid;grid-template-columns:1.05fr .95fr;gap:2.2rem;align-items:start}
+.two.fig-wide{grid-template-columns:1.3fr .7fr}
+.two.equal{grid-template-columns:1fr 1fr}
+@media (max-width:900px){.two,.two.fig-wide{grid-template-columns:1fr;gap:1.7rem}}
+
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{position:relative;padding-left:2.5rem;margin-bottom:1.2rem}
+.steps li::before{
+  counter-increment:s;content:counter(s,decimal-leading-zero);
+  position:absolute;left:0;top:.1rem;font-family:"IBM Plex Mono",monospace;
+  font-size:12px;letter-spacing:.06em;color:var(--teal);
+}
+.steps b{font-weight:600;font-size:16px}
+.steps p{margin:.15rem 0 0;color:var(--fg-soft);font-size:15.5px}
+
+.equation{
+  font-family:"Archivo",sans-serif;font-weight:700;font-size:clamp(1.5rem,3.6vw,2.3rem);
+  color:var(--teal);letter-spacing:.01em;margin:1.4rem 0 .4rem;
+}
+.equation small{display:block;font-family:"Inter",sans-serif;font-weight:400;font-size:14.5px;color:var(--muted);letter-spacing:0;margin-top:.5rem}
+
+.ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:1.3rem 0 0}
+.rung{border:1px solid var(--rule);border-radius:var(--radius);padding:.95rem 1.05rem;background:var(--surface)}
+.rung .lv{font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.1em;margin-bottom:.35rem}
+.rung.id{background:rgba(144,178,255,.1);border-color:rgba(144,178,255,.35)}
+.rung.id .lv{color:var(--blue)}
+.rung.ood{background:rgba(255,191,112,.1);border-color:rgba(255,191,112,.35)}
+.rung.ood .lv{color:var(--amber)}
+.rung p{margin:0;font-size:14.5px;color:var(--fg-soft)}
+@media (max-width:640px){.ladder{grid-template-columns:1fr}}
+
+.findings{list-style:none;padding:0;margin:0}
+.findings li{padding-left:1.6rem;position:relative;margin-bottom:.9rem;color:var(--fg-soft);font-size:15.5px}
+.findings li::before{content:"→";position:absolute;left:0;color:var(--teal);font-family:"IBM Plex Mono",monospace}
+.findings b{color:var(--fg);font-weight:600}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:var(--radius);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:15px}
+th,td{padding:.6rem .85rem;text-align:center;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+thead th{background:var(--surface-2);font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:11.5px;letter-spacing:.06em;color:var(--fg-soft);text-transform:uppercase}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.ours td{background:rgba(88,223,192,.1);font-weight:600;color:var(--teal)}
+td.num{font-variant-numeric:tabular-nums}
+caption{text-align:left;padding:.75rem .85rem .1rem;font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--teal)}
+
+.copyrow{display:flex;justify-content:flex-end;margin-bottom:.7rem}
+pre{
+  background:var(--bg-2);border:1px solid var(--rule);border-radius:var(--radius);
+  padding:1rem 1.1rem;overflow-x:auto;font-size:13px;line-height:1.55;color:var(--fg-soft);
+}
+footer{padding:2.6rem 0 3.4rem;color:var(--muted);font-size:14px;border-top:1px solid var(--rule)}
+.foot-grid{display:flex;flex-wrap:wrap;gap:1.2rem;justify-content:space-between;align-items:center}
+.note{background:var(--bg-2);border:1px dashed var(--rule);border-radius:var(--radius);padding:1rem 1.15rem;color:var(--muted);font-size:14px}
+.note b{color:var(--fg-soft)}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="#top"><span class="dot"></span>COMET<small>Ladder</small></a>
+    <nav class="links">
+      <a href="#motivation">Motivation</a>
+      <a href="#method">Method</a>
+      <a href="#ladder">Ladder</a>
+      <a href="#results">Results</a>
+      <a href="#real">Real world</a>
+      <a href="#citation">Citation</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap" id="top">
+
+  <header class="hero">
+    <div class="eyebrow"><span class="dim">CVPR 2027</span> &nbsp;·&nbsp; Project page</div>
+    <h1 class="title">Learning to generalize across visual domains for Vision-Language-Action Models</h1>
+    <p class="subtitle">COMET + Ladder Benchmark</p>
+    <p class="thesis">
+      A condition-aware hypernetwork reads the current scene and writes the adapter weights directly,
+      so a frozen policy adapts to an unseen visual domain in one forward pass — no target-domain
+      demonstrations, no labels, no test-time gradients.
+    </p>
+    <p class="meta"><b>Haoyu Zhang</b> · Beijing Institute for General Artificial Intelligence (BIGAI)</p>
+    <div class="cta">
+      <span class="btn disabled" title="Added once the preprint is public">Paper <span class="tag">coming soon</span></span>
+      <span class="btn disabled" title="Code release planned">Code <span class="tag">planned</span></span>
+      <span class="btn disabled" title="Dataset release planned">Dataset <span class="tag">planned</span></span>
+      <a class="btn primary" href="#results">See the results</a>
+    </div>
+
+    <div class="cards">
+      <div class="card motivation">
+        <div class="lab">Motivation</div>
+        <p>Visual shifts challenge fixed VLA policies.</p>
+      </div>
+      <div class="card comet">
+        <div class="lab">COMET</div>
+        <p>Generate condition-aware adapters from observations.</p>
+      </div>
+      <div class="card card-ladder">
+        <div class="lab">Ladder benchmark</div>
+        <p>Evaluate unseen severity and compound shifts.</p>
+      </div>
+    </div>
+
+    <div class="condstrip">
+      <div class="lab">Six visual conditions</div>
+      <div class="conds">
+        <span class="cond">Lighting</span><span class="cond">Camera viewpoint</span><span class="cond">Noise</span>
+        <span class="cond">Texture</span><span class="cond">Layout</span><span class="cond">Robot initial state</span>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat id"><div class="v">98.4%</div><div class="k">in-domain success on LIBERO-Ladder</div></div>
+      <div class="stat ood"><div class="v">91.6%</div><div class="k">out-of-domain success on unseen L3</div></div>
+      <div class="stat ours"><div class="v">+7.0</div><div class="k">points over the fine-tuned baseline, out of domain</div></div>
+    </div>
+
+    <figure class="plate">
+      <img src="assets/img/teaser.png" alt="Teaser: diverse visual domains are mapped by a condition-aware hypernetwork into LoRA factors that adapt a frozen policy, and the adapted policy succeeds under single-axis and compound shifts.">
+      <div class="cap">Different visual domains, one policy. The hypernetwork turns the current scene into the adapter that the frozen policy needs.</div>
+    </figure>
+  </header>
+
+  <section id="motivation">
+    <div class="sec-head">
+      <div class="eyebrow">01 / Motivation</div>
+      <h2>Visual shifts challenge fixed VLA policies.</h2>
+    </div>
+    <p class="sec-sub">
+      A policy has one set of weights, so it has one set of visual conditions it handles.
+      Change the lighting, move the camera, add noise, swap the textures or clutter the table and
+      the same frozen policy degrades sharply.
+    </p>
+    <div class="two">
+      <ul class="findings">
+        <li><b>Fine-tuning is the usual answer, and it is expensive.</b> Every new condition needs target-domain demonstrations and gradient updates before deployment.</li>
+        <li><b>Domain randomization bakes robustness into one static weight set</b>, which cannot cover conditions that were never sampled.</li>
+        <li><b>Test-time adaptation updates weights online from unlabelled signals</b>, which is slow and can drift.</li>
+        <li><b>Existing benchmarks control severity and compound shifts poorly,</b> so in-domain robustness and out-of-domain generalization are rarely separated.</li>
+      </ul>
+      <div class="note">
+        <b>Two questions.</b> Can a policy adapt to an unseen visual domain in a single forward pass,
+        without target-domain data, labels or test-time gradients? And how should such adaptation be
+        evaluated so that domain-internal robustness and out-of-domain generalization are not
+        confused?
+      </div>
+    </div>
+  </section>
+
+  <section id="method">
+    <div class="sec-head">
+      <div class="eyebrow">02 / Method</div>
+      <h2>Adapt the weights, not the task.</h2>
+    </div>
+    <p class="sec-sub">
+      COMET keeps the policy frozen and moves the adaptation into a hypernetwork, trained
+      end-to-end through the action loss of the policy it adapts.
+    </p>
+    <div class="two fig-wide">
+      <figure class="plate">
+        <img src="assets/img/method.png" alt="COMET framework: DINOv3 features and camera extrinsics form the visual condition, a condition projector and condition encoder feed a six-block residual trunk with module identity embeddings, and a shape-shared LoRA head decodes the A and B factors that update the frozen VLA model.">
+        <div class="cap">Gradients reach the hypernetwork only; the policy stays frozen.</div>
+      </figure>
+      <ol class="steps">
+        <li><b>Read the condition</b><p>DINOv3 patch-mean features form the semantic branch; an MLP over the camera extrinsics forms the geometric branch.</p></li>
+        <li><b>Condition the generation</b><p>A condition projector and encoder turn the 1031-dimensional input into a 512-dimensional condition feature, paired with a learned identity embedding per target module.</p></li>
+        <li><b>Decode the adapter</b><p>A six-block residual trunk and a shape-shared LoRA head write the A and B factors of all 458 target modules of the frozen backbone.</p></li>
+        <li><b>Adapt once per episode</b><p>A single frame plus the calibrated extrinsics produce the adapter in 17–26 ms; it stays fixed while the episode runs.</p></li>
+      </ol>
+    </div>
+    <div class="equation">
+      W′ = W + BA
+      <small>One forward pass turns the current observation into the low-rank update the frozen policy needs.</small>
+    </div>
+  </section>
+
+  <section id="ladder">
+    <div class="sec-head">
+      <div class="eyebrow">03 / Ladder benchmark</div>
+      <h2>Controlled severity, independent compound generalization.</h2>
+    </div>
+    <p class="sec-sub">
+      A benchmark for visual domain shift needs to say how far the domain moved.
+      Ladder gives every axis three ordered severities, trains on two of them and holds out the
+      third — together with every combination of two to four axes.
+    </p>
+    <div class="two">
+      <div>
+        <div class="ladder">
+          <div class="rung id"><div class="lv">L1 · ID</div><p>Mildest shift on the axis. Seen during training, so it measures in-domain robustness.</p></div>
+          <div class="rung id"><div class="lv">L2 · ID</div><p>Stronger shift, still seen during training. The L1 → L2 gap separates severity from novelty.</p></div>
+          <div class="rung ood"><div class="lv">L3 · OOD</div><p>Severe shift held out of training. The L2 → L3 gap measures generalization.</p></div>
+        </div>
+        <p style="margin-top:1.2rem;color:var(--fg-soft);font-size:15.5px">
+          On LIBERO-Ladder the camera axis is graded by the applied rotation and translation,
+          lighting by mean luma and colour warmth, noise by the variance of the luma gradient,
+          texture by a circular hue encoding and layout by the object count. RoboTwin-Ladder sets
+          severity directly from generation parameters and adds the robot initial state as a sixth
+          axis.
+        </p>
+        <div class="note" style="margin-top:1.2rem">
+          <b>Compound conditions.</b> Two to four distinct axes are sampled per evaluation episode,
+          each applied at its L3 setting. Cross-method averages fall monotonically with severity on
+          every graded axis, which is how we check that the levels really are ordered by difficulty.
+        </div>
+      </div>
+      <figure class="plate">
+        <img src="assets/img/benchmark.png" alt="Ladder benchmark: LIBERO-Ladder with five single-axis perturbations at three ordered severity levels, RoboTwin-Ladder with dual-arm tasks, and compound conditions combining two to four axes at L3 severity.">
+        <div class="cap">Single-axis conditions at L1–L3, plus compound conditions that combine two to four axes at their L3 setting.</div>
+      </figure>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="sec-head">
+      <div class="eyebrow">04 / Results</div>
+      <h2>Condition-specific weights beat one static adapter.</h2>
+    </div>
+    <p class="sec-sub">
+      Success rate on LIBERO-Ladder (40 tasks) and RoboTwin-Ladder (50 dual-arm tasks); every
+      method is evaluated with 10 trials per task and condition.
+      † marks a model fine-tuned on our Ladder training data.
+    </p>
+
+    <div class="two equal">
+      <figure class="plate" style="background:var(--bg-2);padding:.6rem">
+        <img src="assets/charts/libero.png" alt="LIBERO-Ladder results: COMET with the pi0.5 backbone reaches 98.4 in-domain, 91.6 out-of-domain and 87.0 on compound conditions, ahead of the fine-tuned pi0.5 baseline at 93.3, 84.6 and 81.7.">
+        <div class="cap"><b>LIBERO-Ladder.</b> COMET leads on all three groups. The OpenVLA-OFT pair shows the same 9.5-point out-of-domain gain on the weaker backbone.</div>
+      </figure>
+      <figure class="plate" style="background:var(--bg-2);padding:.6rem">
+        <img src="assets/charts/robotwin.png" alt="RoboTwin-Ladder results: COMET with the pi0.5 backbone reaches 71.5 in-domain, 67.9 out-of-domain and 41.5 on compound conditions; Fast-WAM trained with domain randomization reaches 38.2 on compound conditions.">
+        <div class="cap"><b>RoboTwin-Ladder.</b> The out-of-domain gain is 14.2 points, and the compound average beats a domain-randomization baseline trained on roughly twice the data.</div>
+      </figure>
+    </div>
+
+    <ul class="findings" style="margin-top:1.7rem">
+      <li><b>Out of domain, COMET is 7.0 points ahead on LIBERO-Ladder and 14.2 on RoboTwin-Ladder</b> over the fine-tuned baseline of the same backbone, while staying ahead in domain.</li>
+      <li><b>Compound shifts do not break it.</b> On LIBERO-Ladder the fine-tuned baseline falls from 85.5 to 78.0 as the number of simultaneous shifts grows from two to four, while COMET stays above 85.</li>
+      <li><b>The gain is not backbone-specific.</b> With OpenVLA-OFT the out-of-domain gain is 9.5 points; with X-VLA on RoboTwin-Ladder it is 6.6 points.</li>
+      <li><b>The evidence design matters.</b> FiLM fusion and a VLA visual prefix both lose to direct concatenation of DINOv3 features with camera extrinsics.</li>
+    </ul>
+  </section>
+
+  <section id="real">
+    <div class="sec-head">
+      <div class="eyebrow">05 / Real world</div>
+      <h2>Two bimanual tasks on a real platform.</h2>
+    </div>
+    <p class="sec-sub">
+      On the AgileX COBOT Magic platform, training covers four scenes built from three factors
+      (lighting, camera pose, tabletop background). Evaluation adds seven scenes that were never
+      seen: the three single-factor extremes, their pairwise combinations, and the scene where all
+      three change at once.
+    </p>
+    <div class="tablewrap">
+      <table>
+        <caption>Real-platform results — successes per trials</caption>
+        <thead>
+          <tr><th>Task</th><th>Method</th><th>In-domain</th><th>L3</th><th>2-axis</th><th>3-axis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Carrot on plate</td><td>π0.5†</td><td class="num">19/20</td><td class="num">26/30</td><td class="num">24/30</td><td class="num">7/10</td></tr>
+          <tr class="ours"><td>Carrot on plate</td><td>COMET (π0.5)</td><td class="num">20/20</td><td class="num">29/30</td><td class="num">27/30</td><td class="num">9/10</td></tr>
+          <tr><td>Insert peg</td><td>π0.5†</td><td class="num">10/20</td><td class="num">5/30</td><td class="num">2/30</td><td class="num">0/10</td></tr>
+          <tr class="ours"><td>Insert peg</td><td>COMET (π0.5)</td><td class="num">13/20</td><td class="num">7/30</td><td class="num">6/30</td><td class="num">3/10</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:1.1rem;color:var(--fg-soft);font-size:15.5px">
+      COMET wins every condition on both tasks. Peg insertion is the harder task: the baseline
+      reaches zero on the three-axis scene, where COMET still succeeds three times in ten.
+    </p>
+  </section>
+
+  <section id="takeaways">
+    <div class="sec-head">
+      <div class="eyebrow">06 / Takeaways</div>
+      <h2>What we take from this.</h2>
+    </div>
+    <div class="two">
+      <ul class="findings">
+        <li><b>Single-pass adaptation is enough.</b> Visual evidence plus the action loss is sufficient to learn a generator of adapters — no target-domain data, no test-time optimization.</li>
+        <li><b>Severity grading makes generalization measurable.</b> Holding out the strongest level of every axis separates in-domain robustness from out-of-domain generalization.</li>
+        <li><b>The conclusion holds across settings.</b> Two simulation platforms, three backbones and a real bimanual platform point the same way.</li>
+      </ul>
+      <div>
+        <div class="eyebrow" style="color:var(--amber)">Limitations</div>
+        <ul class="findings">
+          <li>The geometric branch needs camera extrinsics. Simulation provides them; a real platform needs them calibrated.</li>
+          <li>The hypernetwork adds 196–704M parameters on top of the frozen backbone.</li>
+        </ul>
+        <figure class="plate" style="margin-top:1.2rem">
+          <img src="assets/img/calibration.png" alt="Checkerboard used for the eye-to-hand calibration of the base camera, mounted on the left arm end effector.">
+          <div class="cap">Eye-to-hand calibration of the base camera, run once per camera pose.</div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="citation">
+    <div class="sec-head">
+      <div class="eyebrow">07 / Citation</div>
+      <h2>Citation</h2>
+    </div>
+    <div class="copyrow"><button class="btn small" id="copyBib">Copy BibTeX</button></div>
+    <pre id="bib"><code>@inproceedings{zhang2026comet,
+  title     = {Learning to Generalize across Visual Domains for
+               Vision-Language-Action Models},
+  author    = {Zhang, Haoyu},
+  booktitle = {Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2027}
+}</code></pre>
+    <p style="color:var(--muted);font-size:14px;margin-top:.9rem">
+      Questions: <span class="mono">haoyu.zhang@bigai.ac.cn</span>
+    </p>
+  </section>
+
+  <footer>
+    <div class="foot-grid">
+      <div>COMET · Ladder — project page, built from the CVPR 2027 submission.</div>
+      <div class="mono">December 2026</div>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var copy = document.getElementById('copyBib');
+  var bib = document.getElementById('bib');
+  if (copy && bib) copy.addEventListener('click', function () {
+    var text = bib.innerText;
+    var done = function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy BibTeX'; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { selectFallback(text); });
+    } else { selectFallback(text); }
+  });
+  function selectFallback(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly','');
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+})();
+</script>
+</body>
+</html>
