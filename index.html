@@ -133,6 +133,7 @@ h1.title{font-size:clamp(1.9rem,5vw,3.1rem);font-weight:700;max-width:21ch}
 /* figures */
 .plate{background:var(--plate);border-radius:var(--radius);overflow:hidden;border:1px solid var(--rule)}
 .plate img{width:100%}
+.plate video{width:100%;display:block}
 .plate .cap{background:var(--bg-2);color:var(--muted);font-size:13px;padding:.7rem .95rem;border-top:1px solid var(--rule)}
 
 /* ---------------- sections ---------------- */
@@ -205,6 +206,7 @@ footer{padding:2.6rem 0 3.4rem;color:var(--muted);font-size:14px;border-top:1px 
   <div class="wrap bar">
     <a class="brand" href="#top"><span class="dot"></span>COMET</a>
     <nav class="links">
+      <a href="#demo">Demo</a>
       <a href="#motivation">Motivation</a>
       <a href="#method">Method</a>
       <a href="#ladder">Ladder</a>
@@ -283,6 +285,17 @@ footer{padding:2.6rem 0 3.4rem;color:var(--muted);font-size:14px;border-top:1px 
       <div class="stat ours"><div class="v">+7.0</div><div class="k">points over the fine-tuned baseline, out of domain</div></div>
     </div>
   </header>
+
+  <section id="demo">
+    <div class="sec-head">
+      <div class="eyebrow">Demo</div>
+      <h2>Watch the demo.</h2>
+    </div>
+    <figure class="plate">
+      <video src="assets/video/demo.mp4" poster="assets/img/demo_poster.jpg" controls playsinline preload="metadata"></video>
+      <div class="cap">A 3.5-minute walkthrough of COMET and the Ladder benchmark: the method, the LIBERO-Ladder and RoboTwin-Ladder results, and the real-world rollouts.</div>
+    </figure>
+  </section>
 
   <section id="motivation">
     <div class="sec-head">
